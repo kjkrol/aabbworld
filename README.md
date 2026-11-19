@@ -268,8 +268,7 @@ make bench
 # Projects using aabbworld
 
 - [`gram`](https://github.com/kjkrol/gram) — a game engine over the [GOKe](https://github.com/kjkrol/goke)
-  ECS and Ebitengine (formerly gokebiten); its world, collision and vision plugins are built on
-  `Space`.
+  ECS and [gogpu](https://github.com/gogpu/gogpu); its world, collision and vision plugins are built on aabbworld.
 
 <a id="documentation"></a>
 # 📖 Documentation
