@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.21.4 — 2026-12-16
+
+**Changed**
+- `github.com/kjkrol/uid` v1.3.1, which requires Go 1.27.5 and changes no code.
+
 ## v1.21.3 — 2026-12-16
 
 **Changed**
