@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.21.3 — 2026-12-16
+
+**Changed**
+- Go 1.27.5 is the oldest version supported, up from 1.27.1. A `go.work` that lists aabbworld has
+  to say `go 1.27.5` or newer.
+- `.tool-versions` names Go as asdf reads it: `golang 1.27.5`, where `current golang 1.27.1` named
+  no tool.
+
 ## v1.21.2 — 2026-11-10
 
 **Changed**
