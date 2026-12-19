@@ -71,7 +71,7 @@ same results (see [Performance](#performance)); `aabbworld.SIMD()` reports wheth
 | **Edge rules** | Per axis: stop whole, wrap (`WrapX`, `WrapY`, `Torus`) or open (`OpenX`, `OpenY`, boxes may leave) |
 | **Transformations** | `Place`, `Move`, `MoveTo`, `WrapAABB` fold a box into the space under its edge rules and say when it has left |
 | **Spatial index** | `Rebuild` from a slice, `Query` by rectangle and `Capability` mask, seams included; `RebuildStill` holds what stands apart, indexed once and never paired with itself |
-| **Collisions** | `CollideEngine`: pairs every two `CanCollide` boxes within reach, asks your `Handler` to confirm each overlap, separates them over a few passes, reports who moved and who left; `Config.Field` pushes boxes out of the solid ground of a grid through its open sides only, and out of walls at any angle (`WallField`) square to them |
+| **Collisions** | `CollideEngine`: pairs every two `CanCollide` boxes within reach, asks your `Handler` to confirm each overlap, separates them over a few passes, reports who moved and who left; `Config.Field` pushes boxes out of the solid ground of a grid through its open sides only, and out of walls at any angle (`WallField`) square to them; a `Round` box is the circle inscribed in it, against the ground and other boxes alike |
 | **Sight** | `Scan` fills a `View` with what an observer sees through a `Cone`: entities nearest first, depth samples, or the lit outline; `Cone.Transparency` lets a forest shorten sight where a wall cuts it; `Cone.Eye`, `Elevation` and `Ground` give sight heights, so a hawk looks over the wall and a hill hides the plain behind it, and `Cone.Profile` reads a faceted ground along each ray exactly, a few points a cell; `View.Shadows` lists the ground out of sight, holes in a view drawn to its full reach; `Cone.Cover` walks the walls and forests of a grid cell by cell along each ray instead of holding them as entities |
 
 <a id="example"></a>
@@ -162,10 +162,11 @@ in the top-left quarter: [1 2]
    kept across every Rebuild: queries see it, the engine pairs it with the moving boxes alone and
    never pushes it.
 3. **Tick** the engine. Every two `CanCollide` boxes within `Reach` of each other are paired; each
-   overlapping pair is put to `Handler.Touch`, which may confirm it, refine the penetration, or veto
-   it; confirmed pairs are separated over up to `Iterations` passes and reported by `Contact`; every
-   pushed box is reported once by `Moved`, or listed by `Engine.Left` — with the box it came to
-   rest at — when the push took it out through an open edge.
+   pair whose shapes overlap (a `Round` box's being the circle inscribed in it) is put to
+   `Handler.Touch`, which may confirm it, refine the penetration, or veto it; confirmed pairs are
+   separated over up to `Iterations` passes and reported by `Contact`; every pushed box is reported
+   once by `Moved`, or listed by `Engine.Left` — with the box it came to rest at — when the push
+   took it out through an open edge.
 4. **Ask.** `Query` and `Scan` see the pushed boxes as they are now.
 
 Items must stay put between rebuilds — their boxes may move, but the slice may not grow, shrink or

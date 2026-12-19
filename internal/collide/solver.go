@@ -23,6 +23,8 @@ const (
 	reported
 	movedA
 	movedB
+	roundA
+	roundB
 )
 
 // state is what the solver remembers about a pair across passes.
@@ -52,6 +54,10 @@ type Solver struct {
 	field      fieldPass
 	items      int  // how many items the batch holds, for the field's state
 	fieldReady bool // the field's state is cleared for this batch
+
+	// Round is whether the batch holds an item the circle inscribed in its box, for its caller
+	// to say before Solve.
+	Round bool
 }
 
 // Reset empties the Solver for a new batch of at most items entries, keeping the memory.
@@ -106,9 +112,21 @@ func (s *Solver) Add(p Pair) int {
 // Pair is the i-th pair of the batch.
 func (s *Solver) Pair(i int) *Pair { return &s.pairs[i] }
 
-// Solve reports each overlapping pair once and pushes it apart, and every movable item out of the
-// field's solid ground when there is one, in up to iterations passes.
+// Solve reports each pair whose shapes overlap once and pushes it apart, and every movable item out
+// of the field's solid ground when there is one, in up to iterations passes.
 func (s *Solver) Solve(
+	items []spatial.Entry, surface *iplane.Surface, iterations int,
+	touch Touch, onContact func(i int, pen geom.Vec), field *Field,
+) {
+	if s.Round {
+		s.solveRound(items, surface, iterations, touch, onContact, field)
+		return
+	}
+	s.solveBoxes(items, surface, iterations, touch, onContact, field)
+}
+
+// solveBoxes is Solve over a batch of boxes alone.
+func (s *Solver) solveBoxes(
 	items []spatial.Entry, surface *iplane.Surface, iterations int,
 	touch Touch, onContact func(i int, pen geom.Vec), field *Field,
 ) {
@@ -184,6 +202,93 @@ func (s *Solver) Solve(
 	}
 }
 
+// solveRound is Solve over a batch holding a round item, each pair measured by its shapes; apart
+// from solveBoxes, so that a batch of boxes alone pays nothing for them.
+func (s *Solver) solveRound(
+	items []spatial.Entry, surface *iplane.Surface, iterations int,
+	touch Touch, onContact func(i int, pen geom.Vec), field *Field,
+) {
+	pairs, states, movedAt := s.pairs, s.states[:len(s.pairs)], s.movedAt
+	held := len(s.boxes)
+	s.boxes = slices.Grow(s.boxes[:0], len(pairs))[:len(pairs)]
+	boxes := s.boxes
+	for i := range pairs {
+		boxes[i] = [2]*plane.AABB{items[pairs[i].A].Box, items[pairs[i].B].Box}
+		if items[pairs[i].A].Caps&spatial.Round != 0 {
+			states[i].flags |= roundA
+		}
+		if items[pairs[i].B].Caps&spatial.Round != 0 {
+			states[i].flags |= roundB
+		}
+	}
+	if held > len(boxes) {
+		clear(s.boxes[len(boxes):held])
+	}
+	for range iterations {
+		moved := false
+		for i := range pairs {
+			p := &pairs[i]
+			st := &states[i]
+
+			if st.testedAt > movedAt[p.A] && st.testedAt > movedAt[p.B] {
+				continue
+			}
+			s.clock++
+			st.testedAt = s.clock
+
+			a, b := boxes[i][0], boxes[i][1]
+			pen, ok := penetration(a, b)
+			if ok && st.flags&(roundA|roundB) != 0 {
+				pen, ok = roundPenetration(a, b, st.flags)
+			}
+			if !ok {
+				continue
+			}
+
+			if st.flags&reported == 0 {
+				if touch != nil {
+					var share float32
+					if pen, share, ok = touch(i, pen); !ok {
+						st.testedAt = math.MaxUint32
+						continue
+					}
+					st.share = shareOf(share)
+				}
+				st.flags |= reported
+				if onContact != nil {
+					onContact(i, pen)
+				}
+			}
+
+			if st.flags&Sensor != 0 {
+				continue
+			}
+			pushA, pushB, ok := split(pen, st.share, st.flags&StaticA != 0, st.flags&StaticB != 0)
+			if !ok {
+				continue
+			}
+			if pushA != (geom.Vec{}) {
+				surface.Translate(a, pushA)
+				movedAt[p.A] = s.clock
+				st.flags |= movedA
+				moved = true
+			}
+			if pushB != (geom.Vec{}) {
+				surface.Translate(b, pushB)
+				movedAt[p.B] = s.clock
+				st.flags |= movedB
+				moved = true
+			}
+		}
+		if field != nil && s.pushRoundOutOfGround(items, surface, field) {
+			moved = true
+		}
+		if !moved {
+			return
+		}
+	}
+}
+
 // pushOutOfGround pushes every movable item that moved since it last met the ground out of it, and
 // reports whether any was pushed.
 func (s *Solver) pushOutOfGround(
@@ -209,6 +314,46 @@ func (s *Solver) pushOutOfGround(
 		if field.Walls != nil {
 			box = geom.AABB{TopLeft: it.Box.TopLeft, BottomRight: it.Box.TopLeft.Add(it.Box.Size)}
 			field.Walls.Walls(it.ID, box, p.wall)
+		}
+		if p.pushed {
+			s.movedAt[i] = s.clock
+			s.fieldMoved = append(s.fieldMoved, int32(i))
+			any = true
+		}
+	}
+	return any
+}
+
+// pushRoundOutOfGround is pushOutOfGround over a batch holding a round item, each item pushed
+// out by its shape.
+func (s *Solver) pushRoundOutOfGround(
+	items []spatial.Entry, surface *iplane.Surface, field *Field,
+) bool {
+	s.readyField()
+	p := &s.field
+	if p.roundVisit == nil {
+		p.visit, p.wall = p.meet, p.meetWall
+		p.roundVisit, p.roundWall = p.meetRound, p.meetRoundWall
+	}
+	p.field, p.surface = field, surface
+	any := false
+	for i := range items {
+		it := &items[i]
+		if !movable(it) || s.fieldAt[i] > s.movedAt[i] {
+			continue
+		}
+		s.clock++
+		s.fieldAt[i] = s.clock
+		p.item, p.it, p.sensor, p.pushed = int32(i), it, it.Caps&spatial.Sensor != 0, false
+		visit, wall := p.visit, p.wall
+		if it.Caps&spatial.Round != 0 {
+			visit, wall = p.roundVisit, p.roundWall
+		}
+		box := geom.AABB{TopLeft: it.Box.TopLeft, BottomRight: it.Box.TopLeft.Add(it.Box.Size)}
+		field.Solid.Solid(it.ID, box, visit)
+		if field.Walls != nil {
+			box = geom.AABB{TopLeft: it.Box.TopLeft, BottomRight: it.Box.TopLeft.Add(it.Box.Size)}
+			field.Walls.Walls(it.ID, box, wall)
 		}
 		if p.pushed {
 			s.movedAt[i] = s.clock

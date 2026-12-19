@@ -13,6 +13,8 @@ const (
 	Static Capability = 1 << 2
 	// Sensor is an entry only ever detected.
 	Sensor Capability = 1 << 3
+	// Round is an entry the collision engine takes for the circle inscribed in its box.
+	Round Capability = 1 << 4
 
 	// AnyCapability is the query mask that accepts every entry.
 	AnyCapability Capability = 0xFF
