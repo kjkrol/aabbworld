@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.22.0
+
+**Added**
+- `Round`, a `Capability`: a collision engine takes an item marked so for the circle inscribed in
+  its box, as wide as the box's shorter side. Two round boxes part along the line through their
+  middles, `r1 + r2` apart; a round box and a square one part from the square's nearest point;
+  boxes that overlap while their shapes do not are no pair, and `Touch` is not asked of them. It
+  is given the shapes' penetration, which it may refine or veto as before. A round box stands its
+  radius and the wall's `Half` off a `FieldWall` at every angle (a box at 45° stands 41% of its
+  half-width farther), slides along pieces joined at an angle without stopping at a joint, and
+  goes round a free end from its nearest point; against a `FieldBox` it is pushed through an open
+  side as a box is, but from a corner where two open sides meet along the radius, and slides
+  along a wall of many cells without catching on the seams. Pairing, `Query`, sight, the still
+  layer's index and the edges take the box, and an item without `Round` is pushed as before, to
+  the bit. A tick whose items hold no `Round` one runs the solver's and the ground's passes as
+  they were and measures as v1.21.4 within noise, in the plain and the SIMD build.
+- `Benchmark_Solver_DenseRound` (2.83 ms) and `Collide_Ground`'s `field-round` (93.8 µs) and
+  `walls-round` (100 µs): the scenes of their siblings with every box round.
+
 ## v1.21.4 — 2026-12-16
 
 **Changed**

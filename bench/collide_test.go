@@ -123,3 +123,31 @@ func Benchmark_Solver_Dense(b *testing.B) {
 	b.ReportMetric(float64(len(sc.pairs)), "pairs")
 	b.ReportMetric(float64(contacts), "contacts")
 }
+
+// Benchmark_Solver_DenseRound solves the crowd of Solver_Dense with every box the circle inscribed
+// in it.
+func Benchmark_Solver_DenseRound(b *testing.B) {
+	sc := newDenseScene(8388)
+	for i := range sc.home {
+		sc.home[i].Caps |= spatial.Round
+	}
+	items := make([]spatial.Item, len(sc.home))
+	copy(items, sc.home)
+	in := entries(items)
+	var s collide.Solver
+	contacts := 0
+	onContact := func(int, geom.Vec) { contacts++ }
+	b.ReportAllocs()
+	for b.Loop() {
+		copy(items, sc.home)
+		s.Reset(len(items))
+		for _, p := range sc.pairs {
+			s.Add(p)
+		}
+		s.Round = true
+		contacts = 0
+		s.Solve(in, sc.surface, solverIterations, nil, onContact, nil)
+	}
+	b.ReportMetric(float64(len(sc.pairs)), "pairs")
+	b.ReportMetric(float64(contacts), "contacts")
+}

@@ -120,7 +120,8 @@ func groundUnitsAt() []aabbworld.Item {
 }
 
 // Benchmark_Collide_Ground ticks a collision engine over units pushed out of walls: the walls as a
-// field, as one static entity per run of wall, and as one static entity per cell.
+// field, as one static entity per run of wall, and as one static entity per cell; and the units
+// round, the walls as a field and as FieldWalls.
 func Benchmark_Collide_Ground(b *testing.B) {
 	units := groundUnitsAt()
 	var runs, cells []aabbworld.Item
@@ -141,15 +142,22 @@ func Benchmark_Collide_Ground(b *testing.B) {
 			}
 		}
 	}
+	round := append([]aabbworld.Item{}, units...)
+	for i := range round {
+		round[i].Caps |= aabbworld.Round
+	}
 	for _, v := range []struct {
 		name  string
+		units []aabbworld.Item
 		walls []aabbworld.Item
 		field collide.SolidField
 	}{
-		{"ground=field", nil, newWallGround()},
-		{"ground=walls", nil, segmentGround{newWallGround()}},
-		{"ground=run-entities", runs, nil},
-		{"ground=cell-entities", cells, nil},
+		{"ground=field", units, nil, newWallGround()},
+		{"ground=walls", units, nil, segmentGround{newWallGround()}},
+		{"ground=run-entities", units, runs, nil},
+		{"ground=cell-entities", units, cells, nil},
+		{"ground=field-round", round, nil, newWallGround()},
+		{"ground=walls-round", round, nil, segmentGround{newWallGround()}},
 	} {
 		b.Run(v.name, func(b *testing.B) {
 			space, err := aabbworld.NewSpace(aabbworld.Config{Width: 2000, Height: 2000, BucketSize: 64})
@@ -157,10 +165,10 @@ func Benchmark_Collide_Ground(b *testing.B) {
 				b.Fatal(err)
 			}
 			engine := space.CollideEngine(quiet{}, collide.Config{Reach: 0.5, Iterations: 16, Field: v.field})
-			items := append(append([]aabbworld.Item{}, units...), v.walls...)
+			items := append(append([]aabbworld.Item{}, v.units...), v.walls...)
 			b.ReportAllocs()
 			for b.Loop() {
-				copy(items, units)
+				copy(items, v.units)
 				space.Rebuild(items)
 				engine.Tick()
 			}

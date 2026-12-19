@@ -12,6 +12,7 @@ func TestCapability_AgreesWithTheIndexBitForBit(t *testing.T) {
 		"CanCollide":    {uint8(CanCollide), uint8(spatial.CanCollide)},
 		"Static":        {uint8(Static), uint8(spatial.Static)},
 		"Sensor":        {uint8(Sensor), uint8(spatial.Sensor)},
+		"Round":         {uint8(Round), uint8(spatial.Round)},
 		"AnyCapability": {uint8(AnyCapability), uint8(spatial.AnyCapability)},
 	} {
 		if pair[0] != pair[1] {
@@ -21,7 +22,9 @@ func TestCapability_AgreesWithTheIndexBitForBit(t *testing.T) {
 	if Plain != 0 {
 		t.Errorf("Plain is %#b, want the zero value so a bare Item is nothing but geometry", Plain)
 	}
-	for name, c := range map[string]Capability{"CanCollide": CanCollide, "Static": Static, "Sensor": Sensor} {
+	for name, c := range map[string]Capability{
+		"CanCollide": CanCollide, "Static": Static, "Sensor": Sensor, "Round": Round,
+	} {
 		if c == 0 || c&(c-1) != 0 {
 			t.Errorf("%s is %#b, want a single bit", name, c)
 		}

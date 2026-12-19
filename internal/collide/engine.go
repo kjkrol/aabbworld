@@ -86,6 +86,11 @@ func (e *Engine) Tick() {
 		e.batch = e.items
 		e.solver.Fit(len(e.items))
 	}
+	var caps spatial.Capability
+	for i := range e.items {
+		caps |= e.items[i].Caps
+	}
+	e.solver.Round = caps&spatial.Round != 0
 	e.solver.Solve(e.items, e.surface, e.iterations, e.touch, e.tell, e.field)
 
 	if cap(e.moved) < len(e.items) {

@@ -235,6 +235,15 @@ The solver alone, fed pre-computed pairs.
 |:---|:---|---:|
 | `Solver_Field` | a 100×50 lattice of 10×10 boxes, 9,850 neighbour pairs, 1 box in 25 nudged into its neighbour | 210 µs |
 | `Solver_Dense` | 8,388 boxes, 5×5 each, crowded on a 1024×1024 torus: 13,547 candidate pairs, 3,763 real contacts | 2.78 ms |
+| `Solver_DenseRound` | the crowd of `Solver_Dense`, every box `Round` (v1.22.0): 2,981 contacts | 2.83 ms |
+
+**Round boxes** (v1.22.0 against v1.21.4, alternately on an idle machine, median of 6, plain
+build, 2026-12-18): a round pair costs a square root and a few products past the boxes' overlap,
+`Solver_DenseRound` 2.83 ms against `Solver_Dense`'s 2.74 ms in the same run, with a fifth fewer
+contacts. A batch without a round item runs the solver's loop as it was: `Solver_Field` and
+`Solver_Dense` measure as v1.21.4 within noise in the plain and the SIMD build (p ≥ 0.13 over 6
+runs, `Solver_Dense` p ≥ 0.43 over 10). Testing the pair's round flags in that loop, once its
+boxes overlap, had cost `Solver_Dense` 1–2%.
 
 ## Sight — `Benchmark_View_*`
 
@@ -350,6 +359,8 @@ row of a 100×100 grid of 20-unit cells, with a gap every tenth cell — the wal
 | field | 79.9 µs |
 | one static entity per run | 70.4 µs |
 | one static entity per cell | 187 µs |
+| field, the boxes `Round` (v1.22.0) | 93.8 µs |
+| walls, the boxes `Round` (v1.22.0) | 100 µs |
 
 The same walls as `collide.FieldWall`s (v1.12.0), a wall a cell along the row, half a cell thick,
 joined to the next, cost a sixth more than the boxes — the test of a wall at any angle is four axes
@@ -359,6 +370,13 @@ The field costs a little more than walls merged into runs, and nothing depends o
 laid out or on rebuilding them when one changes. A wall of one entity per cell also catches: a box
 straddling the seam between two of them is pushed sideways both ways and stays in the wall, where the
 field pushes it out through the only open side. The solver without a field measures as in v1.8.0.
+
+The round rows are v1.22.0, 2026-12-18, run alternately with v1.21.4, median of 6: the same boxes
+as circles cost a fifth more over the field (77.0 µs as boxes in the same run) and a tenth more
+over the walls (91.2 µs), the circle's test against a cell or a wall being a square root more.
+The grounds without `Round` measure as v1.21.4 within noise in the plain and the SIMD build
+(p ≥ 0.13 over 6 alternating runs; one static entity per cell and per run, p ≥ 0.06 over 10, where
+6 had put the cells 1.7% slower in the SIMD build).
 
 ## Primitives — `Benchmark_AABB_*`, `Benchmark_Surface_*`, `Benchmark_Vec_*`
 

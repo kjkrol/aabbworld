@@ -40,6 +40,10 @@ type fieldPass struct {
 	met     map[fieldKey]uint8
 	visit   func(pcollide.FieldBox) bool
 	wall    func(pcollide.FieldWall) bool
+
+	// roundVisit and roundWall are visit and wall for an item that is the circle in its box.
+	roundVisit func(pcollide.FieldBox) bool
+	roundWall  func(pcollide.FieldWall) bool
 }
 
 // meet pushes the item out of one solid box it overlaps, through the shallowest open side. It
@@ -84,6 +88,24 @@ func (p *fieldPass) meetWall(w pcollide.FieldWall) bool {
 	box := p.it.Box
 	a := geom.AABB{TopLeft: box.TopLeft, BottomRight: box.TopLeft.Add(box.Size)}
 	if push, ok := wallPush(a, w); ok {
+		p.settle(w.Cell, push)
+	}
+	return true
+}
+
+// meetRound pushes a round item out of one solid box its circle overlaps.
+func (p *fieldPass) meetRound(fb pcollide.FieldBox) bool {
+	c, far := circleOf(p.it.Box)
+	if push, ok := roundOut(c, fb.Box, fb.Open, far); ok {
+		p.settle(fb.Cell, push)
+	}
+	return true
+}
+
+// meetRoundWall pushes a round item out of one wall its circle overlaps.
+func (p *fieldPass) meetRoundWall(w pcollide.FieldWall) bool {
+	c, far := circleOf(p.it.Box)
+	if push, ok := roundWallPush(c, w, far); ok {
 		p.settle(w.Cell, push)
 	}
 	return true

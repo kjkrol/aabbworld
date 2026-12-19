@@ -61,7 +61,9 @@
 // question names the bits it wants and is answered only with items sharing at least one of them;
 // [AnyCapability] accepts everything, [Plain] is geometry and nothing more. [CanCollide] is what a
 // collision engine pairs up; [Static] marks a side a contact never shifts; [Sensor] marks one that
-// is detected but separates nothing.
+// is detected but separates nothing; [Round] makes a box the circle inscribed in it for the
+// collision engine, against the ground and the other boxes alike, while every other question —
+// pairing, Query, sight, the edges — takes the box.
 //
 // # Tick lifecycle
 //
@@ -71,8 +73,8 @@
 //  2. [Space.Rebuild] with the items as they now stand, or [Space.RebuildRuns] with the runs; the
 //     boxes of [Space.RebuildStill] stay as they were.
 //  3. [collide.Engine.Tick] on the engine built by [Space.CollideEngine]: every two CanCollide boxes
-//     within reach of each other are paired, but never two still ones, each overlapping pair is
-//     put to the handler's Touch,
+//     within reach of each other are paired, but never two still ones, each pair whose shapes
+//     overlap is put to the handler's Touch,
 //     confirmed pairs are separated over a few passes and reported by Contact, and every box that
 //     was pushed is reported once by Moved — unless the push took it out through an open edge, in
 //     which case it is listed by [collide.Engine.Left] instead, with the box it came to rest at. With collide.Config.Field the

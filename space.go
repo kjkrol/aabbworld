@@ -39,6 +39,9 @@ const (
 	Static Capability = 1 << 2
 	// Sensor is an entity only ever detected; a contact with it separates nothing.
 	Sensor Capability = 1 << 3
+	// Round is an entity a collision engine takes for the circle inscribed in its box, against the
+	// ground and other entities alike; every other question takes its box.
+	Round Capability = 1 << 4
 	// AnyCapability accepts every entity.
 	AnyCapability Capability = 0xFF
 )
