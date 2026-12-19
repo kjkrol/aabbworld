@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.22.0
+## v1.22.0 — 2026-12-19
 
 **Added**
 - `Round`, a `Capability`: a collision engine takes an item marked so for the circle inscribed in
